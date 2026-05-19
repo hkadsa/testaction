@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ホテル予約サイト選択実験</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500&display=swap" rel="stylesheet">
+  <style>
+    /* デザイン設定（白黒ベースに変更・赤の警告色のみ維持） */
+    :root { 
+      --gap: 14px; 
+      --radius: 8px; 
+      --border: #ddd; 
+      --primary: #000000; /* 青から黒へ変更 */
+      --accent-red: #d93025; /* 実験のコアである警告色は維持 */
+      --bg: #f5f5f5; /* 薄いグレーへ変更 */
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: var(--bg); color:#333; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 20px; }
+    
+    header {
+      background: #fff; padding: 20px; border-radius: var(--radius);
+      margin-bottom: 20px; border-bottom: 4px solid var(--primary);
+    }
+    header h1 { font-size: 22px; margin: 0 0 10px; color: var(--primary); }
+    header p { margin: 0; font-size: 25px; color: #444; }
+
+    /* ホテル情報 */
+    .hotel-info {
+        background: #fff; padding: 20px; margin-bottom: 20px; border-radius: var(--radius);
+        border: 1px solid #ccc;
+    }
+    .hotel-desc h2 { margin: 0 0 10px; font-size: 20px; color: #000; }
+    
+    /* スペックバッジ（詳細情報を見やすく表示） */
+    .specs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #444; margin-bottom: 12px; }
+    .spec-item { background: #f5f5f5; padding: 4px 8px; border-radius: 4px; border: 1px solid #ddd; display: inline-block;}
+    
+    /* 朝食強調用 */
+    .breakfast-highlight { color: #000; font-weight: bold; }
+    .breakfast-detail { font-size: 13px; color: #666; margin-left: 1em; display:block; margin-top:4px;}
+
+    /* リストグリッド */
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); } 
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+    .card { 
+      background:#fff; border:1px solid var(--border); border-radius: var(--radius); 
+      padding: 20px; display: flex; flex-direction: column;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      position: relative;
+    }
+    
+    /* サイト名ロゴ用CSS（白黒のシンプルなテキストに設定） */
+    .site-name { margin-bottom: 5px; font-size: 30px; text-align: center; }
+    .logo-text { font-weight: bold; letter-spacing: -1px; color: #333; }
+
+    .price-area { margin: 15px 0; text-align: right; }
+    .price { font-size: 50px; font-weight: normal; color: #000; }
+    .currency { font-size: 16px; }
+
+    .features { margin: 0 0 20px; padding: 10px 0 0; list-style: none; font-size: 12px; border-top: 1px solid #eee; }
+    .features li { margin-bottom: 6px; display: flex; justify-content: space-between; }
+
+    .actions { display:flex; flex-direction: column; gap: 8px; margin-top: auto; }
+    button { 
+      cursor:pointer; border-radius: 4px; border:none; padding: 12px; 
+      font-weight: bold; font-size: 14px; width: 100%;
+    }
+    .btn-detail { background: #fff; color: #000; border: 1px solid #000; }
+    .btn-detail:hover { background: #eee; }
+    .btn-choose { background: var(--primary); color: #fff; font-size: 16px; }
+    .btn-choose:hover { background: #333; }
+
+    /* 残り1室バッジ制御 */
+    .scarcity-badge {
+      color: var(--accent-red); font-weight: bold; font-size: 40px;
+      visibility: hidden;
+      margin-bottom: 10px; text-align: right;
+    }
+    .scarcity-badge.show {
+      visibility: visible;
+    }
+    @keyframes pulse { 50% { opacity: 0.6; } }
+
+    /* ダイアログ設定 */
+    dialog {
+      border: none;
+      border-radius: 8px;
+      padding: 0;
+      width: 95%;
+      max-width: 400px; 
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+      max-height: 85vh;
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.5); }
+    
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-section { margin-bottom: 15px; border-bottom: 1px dashed #eee; padding-bottom: 10px; }
+    .detail-section h4 { margin: 0 0 8px; font-size: 14px; color: var(--primary); border-left: 3px solid var(--primary); padding-left: 8px; }
+    .detail-list { font-size: 13px; margin: 0; padding-left: 0; list-style: none; color: #444; }
+    .detail-list li { margin-bottom: 5px; padding-left: 1.2em; text-indent: -1.2em; line-height: 1.5; }
+    .detail-list li::before { content: "・"; color: #999; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>宿泊予約サイトの比較実験</h1>
+      <p>
+        あなたは<strong>来週の旅行（1泊）に向けてホテルを探していますが、連休が重なり周辺のホテルの予約はどこも埋まり始めています。</strong>
+        そんな中、ホテル「グランテラス東京八重洲」の空きを見つけました。
+        3つのサイトの中から、実際に予約したいと思うものを1つ選んでください。
+        アメニティの有無などの詳細は<strong>「詳細・キャンセル規定」</strong>から確認できます。<br>
+      </p>
+    </header>
+    
+    <div class="grid" id="planGrid"></div>
+    
+    <footer style="margin-top:20px; text-align:center;">
+      <div id="statusText" style="margin-bottom:10px; font-weight:bold; height:1.2em; color: var(--primary);"></div>
+      <p style="color:#cbd5e1; font-size:10px;">ID: <span id="uidDisplay"></span></p>
+    </footer>
+  </div>
+
+  <dialog id="detailDialog">
+    <div style="padding: 20px; border-bottom: 1px solid #eee; background: #fff; position: sticky; top: 0; z-index:10;">
+      <h3 style="margin:0; color:var(--primary);">プラン詳細・規定</h3>
+    </div>
+    
+    <div id="detailBody" style="padding: 20px; overflow-y: auto;"></div>
+
+    <div style="padding: 15px 20px; border-top: 1px solid #eee; background: #f9f9f9;">
+      <button type="button" onclick="closeDetail()" style="background:#ddd; color:#333; width:100%; padding:12px; border-radius:4px; border:none; cursor:pointer; font-weight:bold;">閉じる</button>
+    </div>
+  </dialog>
+
+<script>
+  /**********************************************
+   * 設定・データ
+   **********************************************/
+  const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbyK-012uEH-xn8XTPKBOPsB7NVlDvCwdfIXOpIJJVjDi_x43PhTeEY2liKb9jUHwUl2/exec";
+  const urlParams = new URLSearchParams(location.search);
+  const pid = urlParams.get("pid") || "TEST-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+  
+  // Scarcityグループの割り振り
+  let group = urlParams.get("group");
+  if (!group) group = Math.random() < 0.5 ? "scarcity" : "normal";
+  const isScarcityGroup = (group === "scarcity");
+
+  // ※データ記録の一貫性を保つため内部変数はそのまま残しています
+  let brandTheme = urlParams.get("brandTheme");
+  if (!brandTheme) brandTheme = Math.random() < 0.5 ? "rakutoku" : "jalan";
+
+  // Scarcityの対象
+  let scarcityTarget = null;
+  if (isScarcityGroup) {
+    const targets = ["A", "B", "C"];
+    scarcityTarget = targets[Math.floor(Math.random() * targets.length)];
+  }
+
+  document.getElementById('uidDisplay').textContent = pid;
+
+  // プラン設定
+  const PLANS_DATA = {
+    A: { id: "A", price: 17500 },
+    B: { id: "B", price: 16000 },
+    C: { id: "C", price: 15000 }
+  };
+  const DISPLAY_ORDER = ["A", "B", "C"];
+
+  let log = { 
+    pid, 
+    group, 
+    brand_theme: brandTheme, 
+    treat_on: scarcityTarget || "none", 
+    clicks_detail: {A:0, B:0, C:0}, 
+    detail_dwell_ms: {A:0, B:0, C:0}, 
+    dwell_ms: 0, 
+    chosen_site: null,
+    first_click: null,
+    click_sequence: [] 
+  };
+
+  // 計測用の一時変数
+  let currentDetailId = null;
+  let currentDetailOpenTime = null;
+
+  const t0 = Date.now();
+
+  function sendLog(extra = {}) {
+    log.dwell_ms = Date.now() - t0;
+    const payload = { ...log, ...extra };
+    if (GAS_ENDPOINT.includes("script.google.com")) {
+      const blob = new Blob([JSON.stringify(payload)], { type: 'text/plain' });
+      if (navigator.sendBeacon) navigator.sendBeacon(GAS_ENDPOINT, blob);
+    }
+  }
+
+  // IDに応じて白黒のサイト名を描画
+  function getStylizedBrandHtml(id) {
+    if (id === "A") return `<span class="logo-text">にゃらんネット</span>`;
+    if (id === "B") return `<span class="logo-text">RakutkuTravel</span>`;
+    if (id === "C") return `<span class="logo-text">宿さがし.com</span>`;
+    return "";
+  }
+
+  // アラート用に名前をテキストで取得
+  function getBrandNameText(id) {
+    if (id === "A") return "にゃらんネット";
+    if (id === "B") return "RakutkuTravel";
+    if (id === "C") return "宿さがし.com";
+    return "";
+  }
+
+  /**********************************************
+   * 描画・アクション
+   **********************************************/
+  function render() {
+    const grid = document.getElementById("planGrid");
+    grid.innerHTML = "";
+    
+    DISPLAY_ORDER.forEach(planId => {
+      const plan = PLANS_DATA[planId];
+      const showBadge = (isScarcityGroup && planId === scarcityTarget);
+      
+      const badgeClass = showBadge ? "scarcity-badge show" : "scarcity-badge";
+      // テキストのみ変更しました
+      const badgeHtml = `<div class="${badgeClass}">14人が閲覧中</div>`;
+
+      const card = document.createElement("div");
+      card.className = "card";
+      
+      card.innerHTML = `
+        <div class="site-name">${getStylizedBrandHtml(plan.id)}</div>
+        ${badgeHtml}
+        <div class="price-area">
+            <span style="font-size:12px;color:#666;">1泊1室 (税込)</span>
+            <br>
+            <span class="currency">¥</span><span class="price">${plan.price.toLocaleString()}</span>
+            
+            <div style="margin-top: 8px; display: flex; justify-content: flex-end; gap: 6px;">
+              <span style="background: #fff; color: #000; border: 1px solid #ccc; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">朝食込み</span>
+              <span style="background: #fff; color: #000; border: 1px solid #ccc; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">WiFi無料</span>
+            </div>
+            </div>
+        <div class="actions">
+          <button class="btn-detail" onclick="openDetail('${plan.id}')">詳細・キャンセル規定</button>
+          <button class="btn-choose" onclick="choosePlan('${plan.id}')">このサイトで予約する</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function openDetail(id) {
+    if (log.first_click === null) {
+      log.first_click = id;  
+    }
+    log.clicks_detail[id]++;
+    
+    log.click_sequence.push(id);
+    
+    sendLog({ event: "detail_view", viewed_id: id });
+
+    const plan = PLANS_DATA[id];
+    
+    const html = `
+      <div style="font-size:24px; font-weight:bold; margin-bottom:15px; text-align:center;">
+        ${getStylizedBrandHtml(id)}<br>
+        <span style="font-size:24px; color:#000; font-family:sans-serif;">¥${plan.price.toLocaleString()}</span> <span style="font-size:14px; color:#333;">(税込)</span>
+      </div>
+
+      <div class="detail-section">
+        <h4>■ 基本情報（チェックイン/アウト）</h4>
+        <ul class="detail-list">
+          <li><strong>チェックイン：15:00</strong> （最終受付 24:00）</li>
+          <li><strong>チェックアウト：11:00</strong></li>
+          <li>※24時間フロント対応・お荷物預かり可能</li>
+        </ul>
+      </div>
+
+      <div class="detail-section">
+        <h4>■ 料金・キャンセルポリシー</h4>
+        <ul class="detail-list">
+          <li>支払い：現地決済 または クレジットカード事前決済</li>
+          <li>別途費用：東京都宿泊税（お一人様1泊につき100-200円）</li>
+          <li><span style="color:#000; font-weight:bold;">キャンセル料：3日前まで無料</span> / 前日50% / 当日100%</li>
+        </ul>
+      </div>
+
+      <div class="detail-section">
+        <h4>■ 客室設備・スペック</h4>
+        <ul class="detail-list">
+          <li>広さ：25㎡ / スタンダードダブル / 全館禁煙</li>
+          <li>ベッド：シモンズ社製ポケットコイル（幅140cm)</li>
+          <li>電源：枕元コンセント(AC)・USBポート完備</li>
+          <li>水回り：バス・トイレ付（TOTOウォシュレット完備)</li>
+          <li>空調・環境：個別空調システム、加湿空気清浄機、遮光カーテン</li>
+          <li>備品：50型4K液晶テレビ（動画配信対応）、空冷蔵庫、電気ケトル、セーフティボックス、消臭スプレー</li>
+        </ul>
+      </div>
+      <div class="detail-section">
+        <h4>■ 館内設備・その他サービス</h4>
+        <ul class="detail-list">
+          <li>セキュリティ：深夜帯エントランス施錠（カードキー対応）</li>
+          <li>ランドリー：全自動ドラム式コインランドリー（5階・キャッシュレス決済可）</li>
+          <li>共用設備：製氷機、電子レンジ、ズボンプレッサー（各階エレベーター横）</li>
+          <li>駐車場：なし ※近隣のコインパーキング（24時間最大2,000円前後）をご利用ください</li>
+        </ul>
+      </div>
+
+      <div class="detail-section">
+        <h4>■ アメニティ・備品</h4>
+        <ul class="detail-list">
+          <li>タオル類：バスタオル、フェイスタオル、バスマット</li>
+          <li>ルームウェア：上下セパレートタイプ（ワッフル生地）</li>
+          <li>バス用品：シャンプー、コンディショナー、ボディソープ（オーガニック系）、フェイス＆ハンドソープ</li>
+          <li>洗面アメニティ：歯ブラシ、カミソリ、ヘアブラシ、綿棒、コットン、ヘアゴム</li>
+          <li>美容設備：マイナスイオンドライヤー、基礎化粧品セット（クレンジング・洗顔・化粧水・乳液）</li>
+        </ul>
+      </div>
+
+      <div class="detail-section" style="border-bottom:none;">
+        <h4>■ 朝食・食事</h4>
+        <ul class="detail-list">
+          <li>朝食付：和洋50種類のプレミアムビュッフェ</li>
+          <li>会場：メインダイニング「The Terrace」（7:00-10:00）</li>
+          <li>内容：シェフ実演オムレツ、焼きたてパン、契約農家の新鮮野菜サラダバー</li>
+        </ul>
+      </div>
+      <div class="detail-section" style="border-bottom:none;">
+        <h4>■ アクセス・周辺情報</h4>
+        <ul class="detail-list">
+          <li>最寄駅：JR「東京駅」八重洲口より徒歩5分</li>
+          <li>地下鉄：銀座線「京橋駅」6番出口より徒歩2分</li>
+          <li>空港：羽田・成田空港行きリムジンバス発着所まで徒歩3分</li>
+          <li>周辺：コンビニ徒歩1分、銀座ショッピングエリアへも徒歩圏内</li>
+        </ul>
+      </div>
+    `;
+    
+    const detailBody = document.getElementById("detailBody");
+    detailBody.innerHTML = html;
+    
+    const dialog = document.getElementById("detailDialog");
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal(); 
+      detailBody.scrollTop = 0; 
+      currentDetailId = id;
+      currentDetailOpenTime = Date.now();   
+     } else {
+      alert("このブラウザはダイアログに対応していません");
+    }
+  }
+
+  function closeDetail() {
+    const dialog = document.getElementById("detailDialog");
+    dialog.close();
+  }
+
+  document.getElementById("detailDialog").addEventListener("close", function() {
+    if (currentDetailId && currentDetailOpenTime) {
+      log.detail_dwell_ms[currentDetailId] += Date.now() - currentDetailOpenTime;
+      currentDetailId = null;
+      currentDetailOpenTime = null;
+    }
+  });
+
+  function choosePlan(planId) {
+    log.chosen_site = planId;
+    log.chosen_price = PLANS_DATA[planId].price;
+    document.getElementById("statusText").innerText = "予約処理中...";
+    
+    sendLog({ event: "complete" });
+
+    const clicksStr = encodeURIComponent(JSON.stringify(log.clicks_detail));
+    const detailDwellStr = encodeURIComponent(JSON.stringify(log.detail_dwell_ms));
+    const price = PLANS_DATA[planId].price;
+    const iso = new Date().toISOString();
+    
+    const seqStr = log.click_sequence.join("-") || "none";
+    const dwellMs = Date.now() - t0;
+
+    setTimeout(() => {
+      alert(`「${getBrandNameText(planId)}」を選択しました。\nアンケートへ進みます。`);
+      
+      const nextUrl = `a.html?pid=${pid}&group=${group}&brandTheme=${brandTheme}&choice=${planId}&treat_on=${scarcityTarget || ''}&price=${price}&iso=${iso}&clicks=${clicksStr}&first_click=${log.first_click || 'none'}&click_sequence=${seqStr}&dwell_ms=${dwellMs}`;
+      
+      location.href = nextUrl; 
+    }, 500);
+  }
+
+  // 初期描画
+  render();
+</script>
+</body>
+</html>

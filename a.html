@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>アンケート</title>
+  <style>
+    /* デザイン設定 */
+    :root { --gap: 14px; --radius: 14px; --border: #e5e7eb; --muted:#6b7280; --primary: #003580; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif; margin: 0; background:#f2f6fa; color:#333; }
+    .wrap { max-width: 800px; margin: 0 auto; padding: 18px; }
+    
+    header { background:#fff; border:1px solid var(--border); border-radius: var(--radius); padding: 20px; text-align: center; border-bottom: 4px solid var(--primary); }
+    header h1 { font-size: 18px; margin: 0 0 8px; color: var(--primary); }
+    header p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    .card { margin-top: var(--gap); background:#fff; border:1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    
+    .q { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px dashed #eee; }
+    .q:last-of-type { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    
+    .q label.q-title { display:block; font-weight:700; margin-bottom:10px; font-size:15px; }
+    .q .hint { font-size:12px; color:var(--muted); margin-left: 6px; font-weight: normal; }
+    
+    .q select, .q input[type="text"] { 
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; 
+      box-sizing: border-box; background: #fff;
+    }
+    
+    .opts { display:flex; flex-direction: column; gap: 10px; }
+    .opts label { 
+      font-weight:400; font-size: 14px; cursor: pointer; 
+      display: flex; align-items: center; gap: 8px;
+    }
+    .opts input[type="radio"] { transform: scale(1.1); accent-color: var(--primary); }
+
+    .actions { margin-top: 20px; }
+    button { 
+      cursor:pointer; border-radius: 12px; border:none; width: 100%;
+      padding: 16px; font-weight: 700; background:var(--primary); color:#fff; font-size: 16px;
+      transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.8; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>アンケートにご協力ください</h1>
+      <p>先ほどのホテル選択に関する、統計処理のための簡単な質問にお答えください。<br>データは匿名で処理され、個人が特定されることはありません。</p>
+    </header>
+
+    <form class="card" id="surveyForm">
+      <div class="q">
+        <label class="q-title" for="hotel_budget">Q1. あなたが今回の旅行の際、ホテル代の予算をどの程度と見積もっていましたか？</label>
+        <select name="hotel_budget" id="hotel_budget" required>
+            <option value="">選択してください</option>
+            <option value="under9k">9,000円以下</option>
+            <option value="9k-10k">9,000円 〜10,000円</option>
+            <option value="11k-12k">11,000円 〜 12,000円</option>
+            <option value="13k-14k">13,000円 〜 14,000円</option>
+            <option value="over14k">14,000円以上</option>
+        </select>
+      </div>
+
+      <div class="q">
+        <label class="q-title">Q2. あなたは普段、どのくらいの頻度で旅行（宿泊）に行きますか？</label>
+        <select name="travel_freq" required>
+          <option value="">選択してください</option>
+          <option value="none">全く行かない</option>
+          <option value="year1">年に1回程度</option>
+          <option value="year2_3">半年に1回程度</option>
+          <option value="month2-3">2〜3ヶ月に1回程度</option> <option value="month1k">1ヶ月に1回以上</option>
+        </select>
+      </div>
+
+      <div class="q">
+        <label class="q-title" for="income">Q3. 1ヶ月に使える金額（バイト代等）はいくら位ですか？</label>
+        <select name="income" id="income" required>
+          <option value="">選択してください</option>
+          <option value="under10">1万円未満</option>
+          <option value="10-30">1万円〜3万円</option>
+          <option value="50-70">5万円〜7万円</option>
+          <option value="80-100">8万円〜10万円</option>
+          <option value="110-130">11万円〜13万円</option>
+          <option value="over140">14万円以上</option>
+        </select>
+      </div>
+
+      <div class="q">
+        <label class="q-title" for="travel_cite">Q4.　普段よく利用している予約サイトはありますか？</label>
+        <select name="travel_cite" id="travel_cite" required>
+          <option value="">選択してください</option>
+          <option value="jyalan">じゃらんネット</option>
+          <option value="Booking">Booking.com</option>
+          <option value="rakuten">楽天トラベル</option>
+          <option value="other">その他のサイト</option>
+          <option value="direct">直接ホテルに予約する</option>
+          <option value="not_use">利用しない</option>  
+        </select>
+      </div>
+
+      <div class="q">
+        <label class="q-title">Q5. 普段の買い物で、「限定」「残りわずか」などの言葉に惹かれやすいですか？</label>
+        <div class="opts">
+          <label><input type="radio" name="scarcity_prone" value="5" required> とてもそう思う</label>
+          <label><input type="radio" name="scarcity_prone" value="4"> ややそう思う</label>
+          <label><input type="radio" name="scarcity_prone" value="3"> どちらともいえない</label>
+          <label><input type="radio" name="scarcity_prone" value="2"> あまりそう思わない</label>
+          <label><input type="radio" name="scarcity_prone" value="1"> 全くそう思わない</label>
+        </div>
+      </div>
+
+      <div class="q hidden" id="q_notice">
+        <label class="q-title">Q6. 先ほどの選択画面で、特定のホテルに<span style="color:#d93025;">「14人閲覧中」</span>の表示が出ていたことに気づきましたか？</label>
+        <div class="opts">
+          <label><input type="radio" name="notice_check" value="yes"> はい</label>
+          <label><input type="radio" name="notice_check" value="no"> いいえ</label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit">送信して終了</button>
+      </div>
+
+    </form>
+  </div>
+
+  <script>
+    /**********************************************
+     * ロジック設定
+     **********************************************/
+    const params = new URLSearchParams(window.location.search);
+    
+    // ▼ URLパラメータから実験データ（選択結果やクリック数）を復元
+    const choice = params.get("choice") || "none";
+    const group = params.get("group") || "control";
+    const clicksRaw = params.get("clicks"); // JSON文字列を受け取る
+    
+    // ★追加：最初のクリックと、クリックの順番を受け取る
+    const firstClick = params.get("first_click") || "none";
+    const clickSequence = params.get("click_sequence") || "none";
+
+    // ★追加①：hotel.htmlから送られてきた「滞在時間」を受け取る
+    const dwellMs = params.get("dwell_ms") || "";
+    const detailDwellMs = params.get("detail_dwell_ms") || ""; // ★修正：パラメータの受け取りを追記
+    
+    // クリック数データの解析
+    let clicksObj = {A:0, B:0, C:0};
+    try {
+        if(clicksRaw) clicksObj = JSON.parse(decodeURIComponent(clicksRaw));
+    } catch(e) {
+        console.error("Click data parse error", e);
+    }
+    
+    // 合計クリック数
+    const totalClicks = (clicksObj.A || 0) + (clicksObj.B || 0) + (clicksObj.C || 0);
+    // スプレッドシート用に整形 "A:1, B:0, C:2"
+    const detailByPlanStr = `A:${clicksObj.A}, B:${clicksObj.B}, C:${clicksObj.C}`;
+
+    // 実験基本データ
+    const experimentData = {
+      pid: params.get("pid") || "unknown",
+      group: group,
+      treat_on: params.get("treat_on") || "none",
+      
+      // ▼ スプレッドシートの指定カラム名にマッピング
+      chosen_plan: choice,
+      chosen_price: params.get("price") || "",       // 金額
+      chosen_at_iso: params.get("iso") || "",        // 選択日時
+      detail_open_count: totalClicks,                // 合計閲覧数
+      detail_open_by_plan: detailByPlanStr,          // 内訳 (A:x, B:y...)
+      detail_plan: clicksRaw || "",                  // 生データ(JSON)も一応残す
+      
+      // ★追加：送信用データにセット
+      first_click: firstClick,
+      click_sequence: clickSequence,
+      dwell_ms: dwellMs,             // ★修正：カンマを追加
+      detail_dwell_ms: detailDwellMs // ★修正：正しく代入されるように変更
+    };
+
+    // ＝＝＝ 表示の出し分けロジック ＝＝＝
+    if (group === "scarcity") {
+      // 1. scarcityグループの場合：Q6を表示し、必須にする
+      const qNotice = document.getElementById("q_notice"); // ★ "q_notice" に修正
+      if (qNotice) {
+        qNotice.classList.remove("hidden");
+        qNotice.querySelectorAll('input').forEach(el => el.required = true);
+      }
+    } else {
+      // 2. scarcityグループ以外の場合：Q5の「残り1室表示が〜」の選択肢を消去する
+      // （※ID名がHTMLに存在しないため動作には影響しませんが残しておきます）
+      const scarcityOption = document.getElementById("option_scarcity");
+      if (scarcityOption) {
+        scarcityOption.remove(); 
+      }
+    }
+
+    const GAS_ENDPOINT = 
+"https://script.google.com/macros/s/AKfycbyK-012uEH-xn8XTPKBOPsB7NVlDvCwdfIXOpIJJVjDi_x43PhTeEY2liKb9jUHwUl2/exec";
+
+    document.getElementById("surveyForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const formData = new FormData(e.target);
+      const surveyAnswers = Object.fromEntries(formData.entries());
+
+      // 最終送信データ結合（Q4やQ5の回答も自動でここに含まれます！）
+      const finalPayload = {
+        timestamp: new Date().toISOString(), // アンケート回答時刻
+        ...experimentData,                   // 実験データ(選択、クリック数等)
+        ...surveyAnswers                     // アンケート回答
+      };
+
+      console.log("SENDING FINAL DATA:", finalPayload);
+
+      // 送信処理
+      const blob = new Blob([JSON.stringify(finalPayload)], { type: 'text/plain' });
+      if (navigator.sendBeacon) {
+          navigator.sendBeacon(GAS_ENDPOINT, blob);
+      } else {
+          fetch(GAS_ENDPOINT, { method: 'POST', body: JSON.stringify(finalPayload), mode: 'no-cors' });
+      }
+
+      alert("ご協力ありがとうございました！\nこれにて実験はすべて終了です。");
+      
+      // ▼ end.html へ遷移
+      window.location.href = "fin.html";
+    });
+  </script>
+</body>
+</html>
